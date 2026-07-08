@@ -28,7 +28,7 @@ type FunctionsView =
 
 export function FunctionsPage() {
   const { t, locale, setLocale } = useTranslation()
-  const { theme, _accent } = useTheme()
+  const { theme } = useTheme()
   const [view, setView] = useState<FunctionsView>('main')
 
   const languages: { id: Locale; label: string }[] = [
