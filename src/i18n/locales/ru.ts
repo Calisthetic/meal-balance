@@ -1,3 +1,5 @@
+import type { Translation } from './translation';
+
 export const ru = {
   nav: {
     diary: 'Дневник',
@@ -160,6 +162,4 @@ export const ru = {
     title: 'Менеджер данных',
     description: 'Здесь будут инструменты для управления вашими данными.',
   },
-} as const
-
-export type Translation = typeof ru
+} as const satisfies Translation;

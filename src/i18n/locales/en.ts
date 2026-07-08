@@ -1,6 +1,6 @@
-import type { Translation } from './ru'
+import type { Translation } from './translation'
 
-export const en: Translation = {
+export const en = {
   nav: {
     diary: 'Diary',
     recipes: 'Recipes',
@@ -162,4 +162,4 @@ export const en: Translation = {
     title: 'Data manager',
     description: 'Data management tools will be here.',
   },
-}
+} as const satisfies Translation
