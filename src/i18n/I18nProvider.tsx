@@ -7,7 +7,8 @@ import {
   type ReactNode,
 } from 'react'
 import { en } from './locales/en'
-import { ru, type Translation } from './locales/ru'
+import { ru } from './locales/ru'
+import { type Translation} from './locales/translation'
 
 export type Locale = 'ru' | 'en'
 
