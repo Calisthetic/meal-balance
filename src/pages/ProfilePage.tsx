@@ -1,14 +1,38 @@
 import { useState, useMemo } from 'react'
 import { QuestionIcon } from '../components/icons/CommonIcons'
 import { FormulaExplanationModal } from '../components/FormulaExplanationModal'
+import { HelpTooltip } from '../components/HelpTooltip'
 import { useTranslation } from '../i18n/useTranslation'
+import { useAuth, SignInButton, UserButton } from '../auth/AuthProvider'
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'high' | 'veryHigh'
 type Goal = 'gain' | 'maintain' | 'loseAggressive' | 'loseMaintainMuscle'
 type Gender = 'male' | 'female'
 
+type BmiCategory =
+  | 'severeThinness'
+  | 'moderateThinness'
+  | 'mildThinness'
+  | 'normal'
+  | 'overweight'
+  | 'obese1'
+  | 'obese2'
+  | 'obese3'
+
+function getBmiCategoryKey(bmi: number): BmiCategory {
+  if (bmi < 16) return 'severeThinness'
+  if (bmi < 17) return 'moderateThinness'
+  if (bmi < 18.5) return 'mildThinness'
+  if (bmi < 25) return 'normal'
+  if (bmi < 30) return 'overweight'
+  if (bmi < 35) return 'obese1'
+  if (bmi < 40) return 'obese2'
+  return 'obese3'
+}
+
 export function ProfilePage() {
   const { t } = useTranslation()
+  const { isSignedIn, userName } = useAuth()
 
   const [name, setName] = useState('')
   const [age, setAge] = useState<number | ''>('')
@@ -18,7 +42,6 @@ export function ProfilePage() {
   const [bodyFat, setBodyFat] = useState<number | ''>('')
   const [activity, setActivity] = useState<ActivityLevel>('sedentary')
   const [goal, setGoal] = useState<Goal>('maintain')
-  const [showTooltip, setShowTooltip] = useState<string | null>(null)
   const [showFormulaModal, setShowFormulaModal] = useState(false)
 
   const activityMultipliers: Record<ActivityLevel, number> = {
@@ -29,18 +52,19 @@ export function ProfilePage() {
     veryHigh: 1.9,
   }
 
-  const activityDescriptions: Record<ActivityLevel, string> = {
-    sedentary: t.profile.activitySedentaryDesc,
-    light: t.profile.activityLightDesc,
-    moderate: t.profile.activityModerateDesc,
-    high: t.profile.activityHighDesc,
-    veryHigh: t.profile.activityVeryHighDesc,
-  }
+  const activityOptions: { value: ActivityLevel; label: string; desc: string }[] = [
+    { value: 'sedentary', label: t.profile.activitySedentary, desc: t.profile.activitySedentaryDesc },
+    { value: 'light', label: t.profile.activityLight, desc: t.profile.activityLightDesc },
+    { value: 'moderate', label: t.profile.activityModerate, desc: t.profile.activityModerateDesc },
+    { value: 'high', label: t.profile.activityHigh, desc: t.profile.activityHighDesc },
+    { value: 'veryHigh', label: t.profile.activityVeryHigh, desc: t.profile.activityVeryHighDesc },
+  ]
 
   const calculations = useMemo(() => {
     if (!age || !weight || !height) {
       return {
         bmi: null,
+        bmiCategory: null as BmiCategory | null,
         bmr: null,
         maintenance: null,
         targetCalories: null,
@@ -122,6 +146,7 @@ export function ProfilePage() {
 
     return {
       bmi: Math.round(bmi * 10) / 10,
+      bmiCategory: getBmiCategoryKey(bmi),
       bmr: Math.round(bmr),
       maintenance: Math.round(maintenance),
       targetCalories: Math.round(targetCalories),
@@ -129,27 +154,45 @@ export function ProfilePage() {
       fat: Math.round(fatGrams),
       carbs: Math.max(0, Math.round(carbsGrams)),
     }
-  }, [age, weight, height, gender, bodyFat, activity, goal, t])
+  }, [age, weight, height, gender, bodyFat, activity, goal, activityMultipliers])
 
-  const Tooltip = ({ id, text }: { id: string; text: string }) => (
-    <div className="relative inline-block">
-      <button
-        type="button"
-        onMouseEnter={() => setShowTooltip(id)}
-        onMouseLeave={() => setShowTooltip(null)}
-        onFocus={() => setShowTooltip(id)}
-        onBlur={() => setShowTooltip(null)}
-        className="text-[var(--text)] hover:text-[var(--accent)] transition-colors"
-      >
-        <QuestionIcon className="h-4 w-4" />
-      </button>
-      {showTooltip === id && (
-        <div className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 z-50 w-64 rounded-lg bg-[var(--surface)] p-3 text-xs text-[var(--text)] shadow-xl border border-[var(--border)]">
-          {text}
+  const handleSave = () => {
+    console.log('Saving profile:', {
+      name,
+      age,
+      weight,
+      height,
+      gender,
+      bodyFat,
+      activity,
+      goal,
+    })
+  }
+
+  if (!isSignedIn) {
+    return (
+      <section className="pb-24">
+        <h1 className="mb-6 text-2xl font-medium text-[var(--text-h)]">
+          {t.profile.title}
+        </h1>
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+          <p className="text-sm text-[var(--text)]">
+            {t.profile.authRequired}
+          </p>
+          <div className="mt-4 flex justify-center">
+            <SignInButton mode="modal">
+              <button
+                type="button"
+                className="rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              >
+                {t.profile.signIn}
+              </button>
+            </SignInButton>
+          </div>
         </div>
-      )}
-    </div>
-  )
+      </section>
+    )
+  }
 
   return (
     <section className="pb-24">
@@ -157,13 +200,19 @@ export function ProfilePage() {
         <h1 className="text-2xl font-medium text-[var(--text-h)]">
           {t.profile.title}
         </h1>
-        <button
-          type="button"
-          onClick={() => setShowFormulaModal(true)}
-          className="text-[var(--accent)] hover:opacity-80 transition-opacity"
-        >
-          <QuestionIcon className="h-6 w-6" />
-        </button>
+        <div className="flex items-center gap-2">
+          {userName && (
+            <span className="text-xs text-[var(--text)]">{t.profile.signedInAs} {userName}</span>
+          )}
+          <UserButton />
+          <button
+            type="button"
+            onClick={() => setShowFormulaModal(true)}
+            className="text-[var(--accent)] hover:opacity-80 transition-opacity"
+          >
+            <QuestionIcon className="h-6 w-6" />
+          </button>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -261,15 +310,15 @@ export function ProfilePage() {
             onChange={(e) => setActivity(e.target.value as ActivityLevel)}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-sm text-[var(--text-h)] outline-none focus:border-[var(--accent)]"
           >
-            <option value="sedentary">{t.profile.activitySedentary}</option>
-            <option value="light">{t.profile.activityLight}</option>
-            <option value="moderate">{t.profile.activityModerate}</option>
-            <option value="high">{t.profile.activityHigh}</option>
-            <option value="veryHigh">{t.profile.activityVeryHigh}</option>
+            {activityOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label} (×{activityMultipliers[opt.value]})
+              </option>
+            ))}
           </select>
           <div className="flex items-center justify-between mt-1">
             <p className="text-xs text-[var(--text)]">
-              {activityDescriptions[activity]}
+              {activityOptions.find((o) => o.value === activity)?.desc}
             </p>
             <span className="text-xs font-medium text-[var(--accent)] bg-[var(--accent-bg)] px-2 py-0.5 rounded-full">
               ×{activityMultipliers[activity]}
@@ -302,10 +351,24 @@ export function ProfilePage() {
                 <span className="text-xs font-medium text-[var(--text-h)]">
                   {t.profile.bmi}
                 </span>
-                <Tooltip id="bmi" text={t.profile.bmiHelp} />
+                <HelpTooltip content={t.profile.bmiHelp} ariaLabel={t.profile.bmi} />
               </div>
               <div className="text-lg font-bold text-[var(--text-h)]">
                 {calculations.bmi}
+              </div>
+              <div className="mt-1 text-[10px] text-[var(--text)]">
+                {calculations.bmiCategory && (
+                  {
+                    severeThinness: t.profile.bmiSevereThinness,
+                    moderateThinness: t.profile.bmiModerateThinness,
+                    mildThinness: t.profile.bmiMildThinness,
+                    normal: t.profile.bmiNormal,
+                    overweight: t.profile.bmiOverweight,
+                    obese1: t.profile.bmiObese1,
+                    obese2: t.profile.bmiObese2,
+                    obese3: t.profile.bmiObese3,
+                  }[calculations.bmiCategory]
+                )}
               </div>
             </div>
             <div className="rounded-lg bg-[var(--surface)] p-3 text-center">
@@ -313,7 +376,7 @@ export function ProfilePage() {
                 <span className="text-xs font-medium text-[var(--text-h)]">
                   {t.profile.bmr}
                 </span>
-                <Tooltip id="bmr" text={t.profile.bmrHelp} />
+                <HelpTooltip content={t.profile.bmrHelp} ariaLabel={t.profile.bmr} />
               </div>
               <div className="text-lg font-bold text-[var(--text-h)]">
                 {calculations.bmr}
@@ -324,7 +387,7 @@ export function ProfilePage() {
                 <span className="text-xs font-medium text-[var(--text-h)]">
                   {t.profile.maintenance}
                 </span>
-                <Tooltip id="maintenance" text={t.profile.maintenanceHelp} />
+                <HelpTooltip content={t.profile.maintenanceHelp} ariaLabel={t.profile.maintenance} />
               </div>
               <div className="text-lg font-bold text-[var(--text-h)]">
                 {calculations.maintenance}
@@ -335,7 +398,7 @@ export function ProfilePage() {
                 <span className="text-xs font-medium text-[var(--accent)]">
                   {t.profile.target}
                 </span>
-                <Tooltip id="target" text={t.profile.targetHelp} />
+                <HelpTooltip content={t.profile.targetHelp} ariaLabel={t.profile.target} />
               </div>
               <div className="text-lg font-bold text-[var(--accent)]">
                 {calculations.targetCalories}
@@ -344,12 +407,6 @@ export function ProfilePage() {
           </div>
 
           <div className="rounded-lg bg-[var(--surface)] p-4">
-            <div className="flex items-center gap-1 mb-3">
-              <span className="text-sm font-medium text-[var(--text-h)]">
-                {t.profile.macros}
-              </span>
-              <Tooltip id="macros" text={t.profile.macrosHelp} />
-            </div>
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
                 <div className="text-xs text-[var(--text)]">{t.profile.protein}</div>
@@ -376,7 +433,7 @@ export function ProfilePage() {
 
       <button
         type="button"
-        onClick={() => console.log('Saving profile...')}
+        onClick={handleSave}
         className="mt-6 w-full rounded-lg bg-[var(--accent-bg)] border border-[var(--accent)] text-[var(--accent)] px-4 py-3 text-sm font-medium transition-colors hover:opacity-80"
       >
         {t.profile.save}

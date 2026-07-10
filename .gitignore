@@ -23,4 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-*.evn
+# Local env files (contain secrets - never commit)
+.env
+.env.*
+!.env.example
+*.local

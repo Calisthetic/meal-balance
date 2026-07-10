@@ -15,6 +15,23 @@ export interface Translation {
     addEntry: string;
     emptyTitle: string;
     emptyDescription: string;
+    mealType: string;
+    mealBreakfast: string;
+    mealLunch: string;
+    mealDinner: string;
+    mealSnack: string;
+    productName: string;
+    productNamePlaceholder: string;
+    weightGrams: string;
+    weightGramsPlaceholder: string;
+    calories: string;
+    protein: string;
+    fat: string;
+    carbs: string;
+    kcal: string;
+    gram: string;
+    save: string;
+    cancel: string;
   };
   recipes: {
     title: string;
@@ -52,6 +69,16 @@ export interface Translation {
     addItem: string;
     emptyTitle: string;
     emptyDescription: string;
+    itemName: string;
+    itemNamePlaceholder: string;
+    quantity: string;
+    quantityPlaceholder: string;
+    unit: string;
+    unitPlaceholder: string;
+    note: string;
+    notePlaceholder: string;
+    save: string;
+    cancel: string;
   };
   functions: {
     title: string;
@@ -71,6 +98,23 @@ export interface Translation {
     tagsList: string;
     profile: string;
     dataManager: string;
+    guide: string;
+    guideWelcomeTitle: string;
+    guideWelcomeBody: string;
+    guideDiaryTitle: string;
+    guideDiaryBody: string;
+    guideRecipesTitle: string;
+    guideRecipesBody: string;
+    guideShoppingTitle: string;
+    guideShoppingBody: string;
+    guideProfileTitle: string;
+    guideProfileBody: string;
+    guideProductsTitle: string;
+    guideProductsBody: string;
+    guideOfflineTitle: string;
+    guideOfflineBody: string;
+    guideSettingsTitle: string;
+    guideSettingsBody: string;
   };
   profile: {
     title: string;
@@ -105,6 +149,14 @@ export interface Translation {
     goalLoseMaintainMuscle: string;
     bmi: string;
     bmiHelp: string;
+    bmiSevereThinness: string;
+    bmiModerateThinness: string;
+    bmiMildThinness: string;
+    bmiNormal: string;
+    bmiOverweight: string;
+    bmiObese1: string;
+    bmiObese2: string;
+    bmiObese3: string;
     bmr: string;
     bmrHelp: string;
     maintenance: string;
@@ -118,6 +170,10 @@ export interface Translation {
     fat: string;
     carbs: string;
     save: string;
+    authRequired: string;
+    signIn: string;
+    signOut: string;
+    signedInAs: string;
   };
   productDatabase: {
     title: string;
@@ -141,6 +197,8 @@ export interface Translation {
     pricePerPackagePlaceholder: string;
     packageWeight: string;
     packageWeightPlaceholder: string;
+    calculatedPricePerKg: string;
+    categoryOrder: string;
     save: string;
     cancel: string;
   };
@@ -151,6 +209,8 @@ export interface Translation {
     addTag: string;
     tagName: string;
     tagNamePlaceholder: string;
+    forRecipes: string;
+    forProducts: string;
     save: string;
     cancel: string;
   };

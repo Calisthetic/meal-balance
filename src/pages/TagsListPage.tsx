@@ -1,23 +1,75 @@
-import { useState } from 'react'
-import { PlusIcon } from '../components/icons/CommonIcons'
+import { useState, useEffect } from 'react'
 import { Modal } from '../components/Modal'
+import { CategoryOrderManager } from '../components/CategoryOrderManager'
 import { useTranslation } from '../i18n/useTranslation'
-
-type TagType = 'recipes' | 'products'
+import { useAuth } from '../auth/AuthProvider'
+import { listTags, createTag, deleteTag, type TagKind } from '../db/tags'
+import { getCategoryOrder, setCategoryOrder } from '../db/categories'
+import type { RecipeTag } from '../types/db'
+import { useFab } from '../App'
 
 export function TagsListPage() {
   const { t } = useTranslation()
+  const { userId } = useAuth()
   const [modalOpen, setModalOpen] = useState(false)
   const [tagName, setTagName] = useState('')
-  const [tagType, setTagType] = useState<TagType>('recipes')
+  const [tagType, setTagType] = useState<TagKind>('recipes')
+  const [recipeTags, setRecipeTags] = useState<RecipeTag[]>([])
+  const [productCategories, setProductCategories] = useState<string[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const { setFab } = useFab()
 
-  const handleSave = () => {
+  useEffect(() => {
+    setFab({
+      visible: true,
+      label: t.tagsList.addTag,
+      onClick: () => setModalOpen(true),
+    })
+    return () => setFab({ visible: false, label: '', onClick: () => {} })
+  }, [t.tagsList.addTag, setFab])
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      listTags('recipes', userId),
+      getCategoryOrder(userId),
+    ]).then(([tags, cats]) => {
+      if (active) {
+        setRecipeTags(tags)
+        setProductCategories(cats)
+        setLoaded(true)
+      }
+    })
+    return () => { active = false }
+  }, [userId])
+
+  const handleSave = async () => {
     if (tagName.trim()) {
-      console.log('New tag:', tagName, 'type:', tagType)
+      if (tagType === 'recipes') {
+        const tag = await createTag({ name: tagName.trim(), user_id: userId })
+        setRecipeTags((prev) => [...prev, tag])
+      } else {
+        const next = [...productCategories, tagName.trim()]
+        setProductCategories(next)
+        await setCategoryOrder(userId, next)
+      }
       setModalOpen(false)
       setTagName('')
     }
   }
+
+  const handleDeleteTag = async (id: number) => {
+    await deleteTag(id)
+    setRecipeTags((prev) => prev.filter((t) => t.id !== id))
+  }
+
+  const handleDeleteCategory = async (cat: string) => {
+    const next = productCategories.filter((c) => c !== cat)
+    setProductCategories(next)
+    await setCategoryOrder(userId, next)
+  }
+
+  if (!loaded) return null
 
   return (
     <>
@@ -37,7 +89,7 @@ export function TagsListPage() {
                 : 'text-[var(--text-h)] hover:text-[var(--accent)]'
             }`}
           >
-            Теги для рецептов
+            {t.tagsList.forRecipes}
           </button>
           <button
             type="button"
@@ -48,32 +100,47 @@ export function TagsListPage() {
                 : 'text-[var(--text-h)] hover:text-[var(--accent)]'
             }`}
           >
-            Теги для продуктов
+            {t.tagsList.forProducts}
           </button>
         </div>
 
-        <div className="mt-8 text-center">
-          <h2 className="text-lg font-medium text-[var(--text-h)]">
-            {t.tagsList.emptyTitle}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--text)]">
-            {t.tagsList.emptyDescription}
-          </p>
-        </div>
+        {tagType === 'recipes' ? (
+          <>
+            {recipeTags.length === 0 ? (
+              <div className="mt-8 text-center">
+                <h2 className="text-lg font-medium text-[var(--text-h)]">
+                  {t.tagsList.emptyTitle}
+                </h2>
+                <p className="mt-2 text-sm text-[var(--text)]">
+                  {t.tagsList.emptyDescription}
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {recipeTags.map((tag) => (
+                  <li
+                    key={tag.id}
+                    className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
+                  >
+                    <span className="text-sm text-[var(--text-h)]">{tag.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTag(tag.id)}
+                      className="text-xs text-red-500 hover:text-red-600 transition-colors"
+                    >
+                      Удалить
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <CategoryOrderManager />
+          </>
+        )}
       </section>
-
-      <div className="fixed right-0 left-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 pointer-events-none">
-        <div className="mx-auto max-w-lg flex justify-end pr-4">
-          <button
-            type="button"
-            aria-label={t.tagsList.addTag}
-            onClick={() => setModalOpen(true)}
-            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <PlusIcon className="h-7 w-7" />
-          </button>
-        </div>
-      </div>
 
       <Modal
         isOpen={modalOpen}

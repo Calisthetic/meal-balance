@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
-import { PlusIcon } from '../components/icons/CommonIcons'
+import { useEffect, useState, useMemo } from 'react'
 import { Modal } from '../components/Modal'
 import { useTranslation } from '../i18n/useTranslation'
+import { useFab } from '../App'
 
 type PriceType = 'kg' | 'package'
 
@@ -17,7 +17,17 @@ export function ProductDatabasePage() {
   const [pricePerKg, setPricePerKg] = useState<number | ''>('')
   const [pricePerPackage, setPricePerPackage] = useState<number | ''>('')
   const [packageWeight, setPackageWeight] = useState<number | ''>('')
-  
+  const { setFab } = useFab()
+
+  useEffect(() => {
+    setFab({
+      visible: true,
+      label: t.productDatabase.addProduct,
+      onClick: () => setModalOpen(true),
+    })
+    return () => setFab({ visible: false, label: '', onClick: () => {} })
+  }, [t.productDatabase.addProduct, setFab])
+
   // Calculate price per kg when package price/weight change
   const calculatedPricePerKg = useMemo(() => {
     if (priceType === 'kg') return pricePerKg
@@ -70,19 +80,6 @@ export function ProductDatabasePage() {
           </p>
         </div>
       </section>
-
-      <div className="fixed right-0 left-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 pointer-events-none">
-        <div className="mx-auto max-w-lg flex justify-end pr-4">
-          <button
-            type="button"
-            aria-label={t.productDatabase.addProduct}
-            onClick={() => setModalOpen(true)}
-            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <PlusIcon className="h-7 w-7" />
-          </button>
-        </div>
-      </div>
 
       <Modal
         isOpen={modalOpen}

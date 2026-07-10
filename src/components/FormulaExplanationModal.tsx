@@ -108,7 +108,7 @@ export function FormulaExplanationModal({ open, onClose }: FormulaExplanationMod
           {/* Macros */}
           <div>
             <h3 className="mb-2 text-sm font-medium text-[var(--text-h)]">
-              Макронутриенты (БЖУ)
+              Макронутриенты
             </h3>
             <p className="mb-2 text-xs text-[var(--text)]">
               Белки (если указан процент жира):

@@ -1,14 +1,24 @@
-import { useState } from 'react'
-import { PlusIcon } from '../components/icons/CommonIcons'
+import { useEffect, useState } from 'react'
 import { FavoriteIcon, FilterIcon, SearchIcon } from '../components/icons/RecipeIcons'
 import { CreateRecipeModal } from '../components/recipes/CreateRecipeModal'
 import { useTranslation } from '../i18n/useTranslation'
+import { useFab } from '../App'
 
 export function RecipesPage() {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
+  const { setFab } = useFab()
+
+  useEffect(() => {
+    setFab({
+      visible: true,
+      label: t.recipes.addRecipe,
+      onClick: () => setModalOpen(true),
+    })
+    return () => setFab({ visible: false, label: '', onClick: () => {} })
+  }, [t.recipes.addRecipe, setFab])
 
   return (
     <>
@@ -68,19 +78,6 @@ export function RecipesPage() {
           </p>
         </div>
       </section>
-
-      <div className="fixed right-0 left-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 pointer-events-none">
-        <div className="mx-auto max-w-lg flex justify-end pr-4">
-          <button
-            type="button"
-            aria-label={t.recipes.addRecipe}
-            onClick={() => setModalOpen(true)}
-            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <PlusIcon className="h-7 w-7" />
-          </button>
-        </div>
-      </div>
 
       <CreateRecipeModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </>

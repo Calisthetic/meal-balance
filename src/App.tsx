@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { AppLayout } from './components/layout/AppLayout'
 import { DiaryPage } from './pages/DiaryPage'
 import { RecipesPage } from './pages/RecipesPage'
@@ -13,9 +13,28 @@ const pages = {
   functions: FunctionsPage,
 } as const
 
+type FabState = {
+  visible: boolean
+  label: string
+  onClick: () => void
+}
+
+const FabContext = createContext<{
+  fab: FabState
+  setFab: (state: FabState) => void
+}>({
+  fab: { visible: false, label: '', onClick: () => {} },
+  setFab: () => {},
+})
+
+export function useFab() {
+  return useContext(FabContext)
+}
+
 function App() {
   const [activeTab, setActiveTab] = useState<TabId>('diary')
   const [prevTab, setPrevTab] = useState<TabId | null>(null)
+  const [fabState, setFabState] = useState<FabState>({ visible: false, label: '', onClick: () => {} })
   const Page = pages[activeTab]
 
   const handleTabChange = (newTab: TabId) => {
@@ -30,16 +49,24 @@ function App() {
   const direction = currentIndex > prevIndex ? 1 : -1
 
   return (
-    <AppLayout activeTab={activeTab} onTabChange={handleTabChange}>
-      <div
-        className="w-full"
-        style={{
-          animation: `slide${direction === 1 ? 'InRight' : 'InLeft'} 300ms ease-out`,
-        }}
+    <FabContext.Provider value={{ fab: fabState, setFab: setFabState }}>
+      <AppLayout
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        fabVisible={fabState.visible}
+        fabLabel={fabState.label}
+        onFabClick={fabState.onClick}
       >
-        <Page />
-      </div>
-    </AppLayout>
+        <div
+          className="w-full"
+          style={{
+            animation: `slide${direction === 1 ? 'InRight' : 'InLeft'} 250ms ease-out`,
+          }}
+        >
+          <Page />
+        </div>
+      </AppLayout>
+    </FabContext.Provider>
   )
 }
 

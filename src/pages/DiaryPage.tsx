@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { PlusIcon } from '../components/icons/CommonIcons'
+import { useEffect, useState } from 'react'
 import { DateStrip } from '../components/diary/DateStrip'
+import { Modal } from '../components/Modal'
 import { useTranslation } from '../i18n/useTranslation'
 import { getMonthYear, startOfDay } from '../utils/date'
+import { useFab } from '../App'
 
 // Mock data
 const mockDailyGoal = {
@@ -18,6 +19,9 @@ const mockEaten = {
   fat: 60,
   carbs: 180
 }
+
+const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'] as const
+type MealType = typeof MEAL_TYPES[number]
 
 const ProgressBar = ({
   label,
@@ -64,6 +68,43 @@ export function DiaryPage() {
   const { t, locale } = useTranslation()
   const localeTag = locale === 'ru' ? 'ru-RU' : 'en-US'
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()))
+  const [modalOpen, setModalOpen] = useState(false)
+  const [mealType, setMealType] = useState<MealType>('breakfast')
+  const [productName, setProductName] = useState('')
+  const [weight, setWeight] = useState<number | ''>('')
+  const { setFab } = useFab()
+
+  const mealTypeLabels: Record<MealType, string> = {
+    breakfast: t.diary.mealBreakfast,
+    lunch: t.diary.mealLunch,
+    dinner: t.diary.mealDinner,
+    snack: t.diary.mealSnack,
+  }
+
+  // Register FAB on mount
+  useEffect(() => {
+    setFab({
+      visible: true,
+      label: t.diary.addEntry,
+      onClick: () => setModalOpen(true),
+    })
+    return () => setFab({ visible: false, label: '', onClick: () => {} })
+  }, [t.diary.addEntry, setFab])
+
+  const handleSave = () => {
+    if (productName.trim()) {
+      const entry = {
+        date: selectedDate.toISOString().slice(0, 10),
+        mealType,
+        productName: productName.trim(),
+        weight: weight !== '' ? weight : null,
+      }
+      console.log('New diary entry:', entry)
+      setModalOpen(false)
+      setProductName('')
+      setWeight('')
+    }
+  }
 
   return (
     <>
@@ -77,28 +118,28 @@ export function DiaryPage() {
         {/* Progress bars */}
         <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <ProgressBar
-            label="Калории"
+            label={t.diary.calories}
             current={mockEaten.calories}
             goal={mockDailyGoal.calories}
-            unit="ккал"
+            unit={t.diary.kcal}
           />
           <ProgressBar
-            label="Белки"
+            label={t.diary.protein}
             current={mockEaten.protein}
             goal={mockDailyGoal.protein}
-            unit="г"
+            unit={t.diary.gram}
           />
           <ProgressBar
-            label="Жиры"
+            label={t.diary.fat}
             current={mockEaten.fat}
             goal={mockDailyGoal.fat}
-            unit="г"
+            unit={t.diary.gram}
           />
           <ProgressBar
-            label="Углеводы"
+            label={t.diary.carbs}
             current={mockEaten.carbs}
             goal={mockDailyGoal.carbs}
-            unit="г"
+            unit={t.diary.gram}
           />
         </div>
 
@@ -112,17 +153,81 @@ export function DiaryPage() {
         </div>
       </section>
 
-      <div className="fixed right-0 left-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 pointer-events-none">
-        <div className="mx-auto max-w-lg flex justify-end pr-4">
-          <button
-            type="button"
-            aria-label={t.diary.addEntry}
-            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <PlusIcon className="h-7 w-7" />
-          </button>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={t.diary.addEntry}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[var(--text-h)]">
+              {t.diary.mealType}
+            </label>
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--surface)] p-1">
+              {MEAL_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setMealType(type)}
+                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    mealType === type
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--text-h)] hover:text-[var(--accent)]'
+                  }`}
+                >
+                  {mealTypeLabels[type]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[var(--text-h)]">
+              {t.diary.productName}
+            </label>
+            <input
+              type="text"
+              value={productName}
+              onChange={(e) => setProductName(e.target.value)}
+              placeholder={t.diary.productNamePlaceholder}
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-h)] outline-none placeholder:text-[var(--text)] focus:border-[var(--accent)]"
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[var(--text-h)]">
+              {t.diary.weightGrams}
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value ? Number(e.target.value) : '')}
+              placeholder={t.diary.weightGramsPlaceholder}
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-h)] outline-none placeholder:text-[var(--text)] focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="flex-1 rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-medium text-[var(--text-h)] transition-colors hover:border-[var(--accent)]"
+            >
+              {t.diary.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="flex-1 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition-colors hover:opacity-90"
+            >
+              {t.diary.save}
+            </button>
+          </div>
         </div>
-      </div>
+      </Modal>
     </>
   )
 }
