@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { AppLayout } from './components/layout/AppLayout'
 import { DiaryPage } from './pages/DiaryPage'
 import { RecipesPage } from './pages/RecipesPage'

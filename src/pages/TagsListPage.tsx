@@ -63,12 +63,6 @@ export function TagsListPage() {
     setRecipeTags((prev) => prev.filter((t) => t.id !== id))
   }
 
-  const handleDeleteCategory = async (cat: string) => {
-    const next = productCategories.filter((c) => c !== cat)
-    setProductCategories(next)
-    await setCategoryOrder(userId, next)
-  }
-
   if (!loaded) return null
 
   return (

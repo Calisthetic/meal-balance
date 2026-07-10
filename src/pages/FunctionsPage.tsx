@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import {
   ChevronRightIcon,
-  MoonIcon,
-  SunIcon,
   DatabaseIcon,
   TagIcon,
   UserIcon,
